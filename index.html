@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>木枠梱包費 積算アプリ v8</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f5f3;color:#1a1a1a;font-size:14px;padding:16px;}
+.wrap{max-width:800px;margin:0 auto;}
+h1{font-size:16px;font-weight:500;margin-bottom:16px;color:#444;}
+/* 同期ステータスバー */
+.syncbar{display:flex;align-items:center;gap:8px;margin-bottom:14px;padding:8px 12px;background:#fff;border:1px solid #e5e5e5;border-radius:8px;font-size:12px;}
+.syncdot{width:8px;height:8px;border-radius:50%;background:#d1d5db;flex-shrink:0;}
+.syncdot.ok{background:#22c55e;}
+.syncdot.loading{background:#f59e0b;animation:pulse .8s infinite;}
+.syncdot.err{background:#ef4444;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.4;}}
+.synctxt{color:#666;flex:1;}
+.syncbtn{font-size:11px;padding:3px 10px;background:#fff;border:1px solid #ddd;border-radius:6px;cursor:pointer;color:#666;}
+.syncbtn:hover{background:#f5f5f5;}
+.no-url-note{font-size:12px;color:#f59e0b;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:8px 12px;margin-bottom:12px;}
+.card{background:#fff;border:1px solid #e5e5e5;border-radius:12px;padding:20px;margin-bottom:12px;}
+.sl{font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#888;margin-bottom:10px;}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;}
+.f{display:flex;flex-direction:column;gap:4px;}
+.f label{font-size:11px;color:#777;}
+.f input,.f textarea{border:1px solid #ddd;border-radius:8px;padding:7px 10px;font-size:14px;background:#fff;color:#1a1a1a;font-family:inherit;}
+.f input:focus,.f textarea:focus{outline:none;border-color:#3b82f6;box-shadow:0 0 0 3px rgba(59,130,246,.1);}
+.f input.err{border-color:#ef4444;box-shadow:0 0 0 3px rgba(239,68,68,.1);}
+.f textarea{resize:vertical;min-height:52px;font-size:13px;line-height:1.5;}
+.hint{font-size:11px;color:#aaa;margin-top:2px;}
+.hint.e{color:#ef4444;}
+.hint.ok{color:#22c55e;}
+.dv{border:none;border-top:1px solid #eee;margin:14px 0;}
+.cbtn{width:100%;padding:12px;font-size:14px;font-weight:500;background:#fff;border:1px solid #ddd;border-radius:8px;cursor:pointer;color:#333;margin-bottom:12px;}
+.cbtn:hover{background:#f9f9f9;}
+.sbtn{width:100%;padding:10px;font-size:14px;font-weight:500;background:#eff6ff;border:none;border-radius:8px;cursor:pointer;color:#2563eb;margin-top:10px;}
+.sbtn:hover{background:#dbeafe;}
+.rwrap{animation:fi .2s ease;}
+@keyframes fi{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+.sc2{background:#fff;border:1px solid #e5e5e5;border-radius:12px;padding:16px 20px;margin-bottom:10px;}
+.sh2{display:flex;align-items:center;gap:8px;margin-bottom:12px;}
+.snum{width:22px;height:22px;border-radius:50%;background:#f0f0f0;border:1px solid #ddd;font-size:11px;font-weight:600;color:#666;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.stit{font-size:13px;font-weight:500;color:#222;}
+.ssub{font-size:11px;color:#aaa;margin-left:auto;}
+.dc{background:#f8f8f8;border-radius:8px;padding:8px 10px;text-align:center;}
+.dlbl{font-size:10px;color:#999;margin-bottom:2px;}
+.dval{font-size:15px;font-weight:500;color:#222;}
+.mu{font-size:10px;color:#bbb;}
+.dr{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+.ci{font-size:18px;font-weight:500;border:1px solid #ddd;border-radius:8px;padding:6px 10px;background:#fff;color:#1a1a1a;font-family:'Courier New',monospace;width:170px;text-align:right;}
+.ci:focus{outline:none;border-color:#3b82f6;box-shadow:0 0 0 3px rgba(59,130,246,.1);}
+.rb{font-size:12px;padding:5px 12px;background:#fff;border:1px solid #ddd;border-radius:8px;cursor:pointer;color:#888;}
+.rb:hover{background:#f5f5f5;}
+.mlist{display:flex;flex-direction:column;gap:6px;margin-bottom:10px;}
+.mrow{display:flex;align-items:center;gap:6px;}
+.mname{flex:1;border:1px solid #ddd;border-radius:8px;padding:6px 8px;font-size:13px;background:#fff;color:#1a1a1a;font-family:inherit;}
+.mname:focus{outline:none;border-color:#3b82f6;}
+.mval{width:100px;border:1px solid #ddd;border-radius:8px;padding:6px 8px;font-size:13px;text-align:right;background:#fff;color:#1a1a1a;font-family:'Courier New',monospace;}
+.mval:focus{outline:none;border-color:#3b82f6;}
+.mtype{border:1px solid #ddd;border-radius:8px;padding:6px 6px;font-size:13px;background:#fff;color:#1a1a1a;font-family:inherit;}
+.mdel{width:30px;height:30px;border:1px solid #ddd;border-radius:8px;background:#fff;cursor:pointer;color:#bbb;font-size:16px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.mdel:hover{background:#fef2f2;color:#ef4444;border-color:#fca5a5;}
+.addrow{font-size:13px;padding:6px 14px;background:#fff;border:1px solid #ddd;border-radius:8px;cursor:pointer;color:#666;}
+.addrow:hover{background:#f5f5f5;}
+/* 営業提示額ボックス */
+.fb{background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:16px 20px;margin-bottom:10px;}
+.fl{font-size:10px;font-weight:600;color:#3b82f6;margin-bottom:6px;letter-spacing:.1em;text-transform:uppercase;}
+.famt{font-size:30px;font-weight:600;color:#1d4ed8;}
+.funit{font-size:14px;color:#3b82f6;margin-left:4px;}
+.fbreak{font-size:12px;color:#60a5fa;margin-top:4px;font-family:'Courier New',monospace;}
+/* 2段目切り上げトグル */
+.c2row{display:flex;align-items:center;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid #bfdbfe;}
+.tgl{width:38px;height:22px;border-radius:11px;background:#cbd5e1;position:relative;transition:background .15s;flex-shrink:0;cursor:pointer;}
+.tgl.on{background:#3b82f6;}
+.tgl::after{content:'';width:18px;height:18px;border-radius:50%;background:#fff;position:absolute;top:2px;left:2px;transition:left .15s;box-shadow:0 1px 3px rgba(0,0,0,.2);}
+.tgl.on::after{left:18px;}
+.tgllbl{font-size:13px;color:#2563eb;cursor:pointer;user-select:none;}
+.c2info{font-size:12px;font-family:'Courier New',monospace;color:#60a5fa;margin-left:auto;}
+.mb{background:#f8f8f8;border:1px solid #eee;border-radius:8px;padding:14px;font-family:'Courier New',monospace;font-size:12px;line-height:2;color:#333;white-space:pre-wrap;word-break:break-all;margin-bottom:8px;}
+.cmb{width:100%;padding:9px;font-size:13px;background:#fff;border:1px solid #ddd;border-radius:8px;cursor:pointer;color:#666;}
+.cmb:hover{background:#f5f5f5;}
+.tb{display:flex;gap:4px;margin-bottom:14px;}
+.tab{padding:7px 16px;font-size:13px;border:1px solid #ddd;border-radius:8px;cursor:pointer;background:#fff;color:#777;}
+.tab.active{background:#f0f0f0;color:#222;border-color:#ccc;font-weight:500;}
+.tc{display:none;}
+.tc.active{display:block;}
+.sbar{display:flex;gap:8px;margin-bottom:12px;align-items:center;}
+.sbar input{flex:1;border:1px solid #ddd;border-radius:8px;padding:7px 10px;font-size:13px;background:#fff;color:#1a1a1a;font-family:inherit;}
+.sbar input:focus{outline:none;border-color:#3b82f6;}
+.htbl{width:100%;border-collapse:collapse;font-size:12px;min-width:580px;}
+.htbl th{font-size:11px;font-weight:500;color:#888;border-bottom:1px solid #e5e5e5;padding:8px;text-align:left;background:#f8f8f8;}
+.htbl td{padding:8px;color:#333;border-bottom:1px solid #f0f0f0;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.htbl tr:last-child td{border-bottom:none;}
+.mono{font-family:'Courier New',monospace;}
+.pcol{font-weight:600;color:#2563eb;}
+.nodata{font-size:13px;color:#bbb;padding:24px 0;text-align:center;}
+mark{background:#fef08a;border-radius:2px;padding:0 1px;color:inherit;}
+.gc{background:#f8f8f8;border-radius:8px;padding:14px;font-family:'Courier New',monospace;font-size:11px;color:#333;white-space:pre;overflow-x:auto;line-height:1.7;border:1px solid #eee;}
+.cpb{font-size:12px;padding:5px 14px;background:#fff;border:1px solid #ddd;border-radius:8px;cursor:pointer;color:#777;margin-bottom:8px;}
+.cpb:hover{background:#f5f5f5;}
+/* 版管理 */
+.grp{border:1px solid #e5e5e5;border-radius:10px;margin-bottom:8px;overflow:hidden;}
+.grp-hd{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#f8f8f8;cursor:pointer;user-select:none;}
+.grp-hd:hover{background:#f0f0f0;}
+.grp-arrow{font-size:11px;color:#aaa;transition:transform .15s;flex-shrink:0;}
+.grp-arrow.open{transform:rotate(90deg);}
+.grp-fno{font-family:'Courier New',monospace;font-weight:600;font-size:13px;color:#222;}
+.grp-name{font-size:13px;color:#555;flex:1;}
+.grp-cnt{font-size:11px;color:#aaa;background:#ebebeb;border-radius:6px;padding:2px 8px;white-space:nowrap;}
+.grp-latest{font-size:11px;color:#2563eb;font-family:'Courier New',monospace;font-weight:600;}
+.grp-body{display:none;}
+.grp-body.open{display:block;}
+.vtbl{width:100%;border-collapse:collapse;font-size:12px;}
+.vtbl th{font-size:11px;font-weight:500;color:#999;border-bottom:1px solid #eee;padding:7px 14px;text-align:left;background:#fcfcfc;}
+.vtbl td{padding:8px 14px;color:#333;border-bottom:1px solid #f5f5f5;}
+.vtbl tr:last-child td{border-bottom:none;}
+.vtbl tr.latest-row{background:#fffbeb;}
+.vtbl tr:hover{background:#f9f9f9;}
+.vbadge{display:inline-block;font-size:10px;font-weight:600;padding:2px 7px;border-radius:5px;margin-left:6px;}
+.vbadge.new{background:#fef9c3;color:#a16207;}
+.vbadge.old{background:#f0f0f0;color:#aaa;}
+.rev-cell{font-weight:600;font-family:'Courier New',monospace;color:#374151;white-space:nowrap;}
+.view-mode{display:flex;gap:6px;margin-bottom:12px;}
+.vmbtn{font-size:12px;padding:4px 12px;border:1px solid #ddd;border-radius:6px;cursor:pointer;background:#fff;color:#777;}
+.vmbtn.active{background:#f0f0f0;color:#333;border-color:#ccc;font-weight:500;}
+.flat-badge{display:inline-block;font-size:10px;padding:1px 6px;border-radius:4px;background:#fef9c3;color:#a16207;font-weight:600;margin-left:4px;vertical-align:middle;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>木枠梱包費 積算アプリ</h1>
+
+<div class="syncbar" id="syncbar">
+  <div class="syncdot" id="syncdot"></div>
+  <span class="synctxt" id="synctxt">GAS URL を設定すると複数人でリアルタイム共有できます</span>
+  <button class="syncbtn" onclick="fetchRecs(true)">今すぐ更新</button>
+</div>
+<div class="no-url-note" id="no-url-note" style="display:none;">
+  GAS URL が未設定です。「GASコード」タブで URL を設定すると、複数人での履歴共有・自動更新が有効になります。
+</div>
+
+<datalist id="dlp"></datalist>
+<datalist id="dli"></datalist>
+
+<div class="tb">
+  <button class="tab active" onclick="showTab('calc')">積算</button>
+  <button class="tab" onclick="showTab('history')">履歴</button>
+  <button class="tab" onclick="showTab('gas')">GASコード</button>
+</div>
+
+<!-- 積算タブ -->
+<div id="tc-calc" class="tc active">
+  <div class="card">
+    <div class="sl">案件情報</div>
+    <div class="g3" style="margin-bottom:12px;">
+      <div class="f">
+        <label>現場ナンバー <span style="color:#ef4444;font-size:10px;">必須</span></label>
+        <input id="fno" type="text" inputmode="numeric" maxlength="6" placeholder="123456" style="font-family:'Courier New',monospace;letter-spacing:.08em;font-size:15px;" oninput="vFno(this)">
+        <span class="hint" id="fnh">半角数字6桁</span>
+      </div>
+      <div class="f">
+        <label>案件名</label>
+        <input id="proj" type="text" list="dlp" placeholder="例：Toyota 名古屋店" oninput="updItem()">
+        <span class="hint">過去の入力から補完します</span>
+      </div>
+      <div class="f">
+        <label>品名</label>
+        <input id="itm" type="text" list="dli" placeholder="例：壁面サイン">
+        <span class="hint">過去の入力から補完します</span>
+      </div>
+    </div>
+    <div class="f"><label>備考（案件）</label><textarea id="pnote" placeholder="案件に関する備考を入力…"></textarea></div>
+  </div>
+
+  <div class="card">
+    <div class="sl">看板寸法 <span style="font-size:11px;color:#bbb;margin-left:4px;">mm</span></div>
+    <div class="g3" style="margin-bottom:12px;">
+      <div class="f"><label>H（高さ）</label><input id="iH" type="number" placeholder="1200" min="0"></div>
+      <div class="f"><label>W（幅）</label><input id="iW" type="number" placeholder="3000" min="0"></div>
+      <div class="f"><label>D（厚み）</label><input id="iD" type="number" placeholder="200" min="0"></div>
+    </div>
+    <div class="f" style="margin-bottom:12px;"><label>備考（看板寸法）</label><textarea id="dnote" placeholder="寸法に関する備考（例：フレーム含む など）…"></textarea></div>
+    <hr class="dv">
+    <div class="g2">
+      <div class="f"><label>加算値（各辺）<span style="font-size:11px;color:#bbb;margin-left:4px;">mm</span></label><input id="iadd" type="number" value="150" min="0"></div>
+      <div class="f"><label>立米単価 <span style="font-size:11px;color:#bbb;margin-left:4px;">円/㎥</span></label><input id="itanka" type="number" value="30000" min="0"></div>
+    </div>
+  </div>
+
+  <button class="cbtn" onclick="doCalc()">計算する</button>
+
+  <div id="rwrap" style="display:none;" class="rwrap">
+
+    <div class="sc2">
+      <div class="sh2"><div class="snum">1</div><div class="stit">寸法確認</div></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div>
+          <div style="font-size:11px;color:#999;margin-bottom:6px;">看板寸法</div>
+          <div class="dr">
+            <div class="dc"><div class="dlbl">H</div><div class="dval" id="rsh">—</div><div class="mu">mm</div></div>
+            <div class="dc"><div class="dlbl">W</div><div class="dval" id="rsw">—</div><div class="mu">mm</div></div>
+            <div class="dc"><div class="dlbl">D</div><div class="dval" id="rsd">—</div><div class="mu">mm</div></div>
+          </div>
+        </div>
+        <div>
+          <div style="font-size:11px;color:#999;margin-bottom:6px;">木枠外形寸法（+加算値）</div>
+          <div class="dr">
+            <div class="dc"><div class="dlbl">H</div><div class="dval" id="rbH">—</div><div class="mu">mm</div></div>
+            <div class="dc"><div class="dlbl">W</div><div class="dval" id="rbW">—</div><div class="mu">mm</div></div>
+            <div class="dc"><div class="dlbl">D</div><div class="dval" id="rbD">—</div><div class="mu">mm</div></div>
+          </div>
+        </div>
+      </div>
+      <div style="margin-top:12px;display:flex;gap:24px;">
+        <div style="font-size:13px;color:#888;">立米数：<span id="rm3" style="font-family:'Courier New',monospace;color:#222;font-weight:500;">—</span> ㎥</div>
+        <div style="font-size:13px;color:#888;">立米単価：<span id="rtk" style="font-family:'Courier New',monospace;color:#222;font-weight:500;">—</span> 円/㎥</div>
+      </div>
+    </div>
+
+    <div class="sc2">
+      <div class="sh2"><div class="snum">2</div><div class="stit">梱包費（100円単位切り上げ）</div><div class="ssub">上書き修正可</div></div>
+      <div style="font-size:13px;color:#888;margin-bottom:10px;">
+        計算値：<span id="rawp" style="font-family:'Courier New',monospace;color:#333;">—</span> 円
+        　→　切り上げ後：<span id="ceilp" style="font-family:'Courier New',monospace;color:#333;">—</span> 円
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span style="font-size:13px;color:#888;">使用する金額：</span>
+        <input type="text" class="ci" id="cii" inputmode="numeric" oninput="rf()">
+        <span style="font-size:13px;color:#888;">円</span>
+        <button class="rb" onclick="resetCeil()">切り上げ値に戻す</button>
+      </div>
+    </div>
+
+    <div class="sc2">
+      <div class="sh2"><div class="snum">3</div><div class="stit">追加費用・諸経費</div></div>
+      <div class="mlist" id="mlist"></div>
+      <button class="addrow" onclick="addRow()">＋ 項目を追加</button>
+    </div>
+
+    <div class="fb">
+      <div class="fl">営業提示額（合計）</div>
+      <div style="display:flex;align-items:baseline;gap:4px;margin-bottom:4px;">
+        <div class="famt" id="famt">—</div><div class="funit">円</div>
+      </div>
+      <div class="fbreak" id="fbreak"></div>
+      <div class="c2row">
+        <div class="tgl" id="tgl" onclick="toggleC2()"></div>
+        <span class="tgllbl" onclick="toggleC2()">合計を100円単位でさらに切り上げ</span>
+        <span class="c2info" id="c2info"></span>
+      </div>
+    </div>
+
+    <div class="sc2">
+      <div class="sh2"><div class="snum">4</div><div class="stit">メール用テキスト</div></div>
+      <div class="mb" id="mtxt"></div>
+      <button class="cmb" id="cmbtn" onclick="cpMail()">メール用テキストをコピー</button>
+      <button class="sbtn" onclick="saveRec()">この結果を履歴に保存</button>
+    </div>
+
+  </div>
+</div>
+
+<!-- 履歴タブ -->
+<div id="tc-history" class="tc">
+  <div class="card">
+    <div class="sl">積算履歴</div>
+    <div class="sbar">
+      <input id="si" type="text" placeholder="現場No. / 案件名 / 品名 で検索..." oninput="rHist()">
+      <span style="font-size:12px;color:#aaa;white-space:nowrap;" id="sc">　</span>
+    </div>
+    <div class="view-mode">
+      <button class="vmbtn active" id="vm-group" onclick="setVM('group')">現場No.でまとめて表示</button>
+      <button class="vmbtn" id="vm-flat" onclick="setVM('flat')">時系列で表示</button>
+    </div>
+    <div style="overflow-x:auto;"><div id="ha"><p class="nodata">まだ保存されたデータがありません</p></div></div>
+  </div>
+  <p style="font-size:12px;color:#bbb;margin-top:8px;">※ Google スプレッドシートへの保存は「GASコード」タブの手順で連携できます</p>
+</div>
+
+<!-- GASコードタブ -->
+<div id="tc-gas" class="tc">
+  <div class="card">
+    <div class="sl">Google Apps Script コード</div>
+    <p style="font-size:13px;color:#777;margin-bottom:14px;line-height:1.7;">スプレッドシートに連携するには、以下のコードを GAS エディタに貼り付けてください。</p>
+    <p style="font-size:12px;font-weight:500;color:#777;margin-bottom:6px;">手順</p>
+    <ol style="font-size:12px;color:#888;line-height:2.4;padding-left:18px;margin-bottom:14px;">
+      <li>Google スプレッドシートを新規作成</li>
+      <li>メニュー → 拡張機能 → Apps Script</li>
+      <li>下記コードを貼り付けて保存</li>
+      <li>「デプロイ」→「新しいデプロイ」→「ウェブアプリ」として公開</li>
+      <li>表示された URL を下の入力欄に設定</li>
+    </ol>
+    <button class="cpb" id="gcpb" onclick="cpGas()">コードをコピー</button>
+    <div class="gc" id="gcode">// ===================================================
+// 木枠梱包費 積算アプリ — Google Apps Script
+// ===================================================
+
+var SHEET_NAME = "梱包積算";
+
+// ---- データ取得 (GET) ----
+function doGet(e) {
+  var sheet = getSheet();
+  var rows  = sheet.getDataRange().getValues();
+  if (rows.length <= 1) {
+    return json([]);
+  }
+  var headers = rows[0];
+  var records = [];
+  for (var i = rows.length - 1; i >= 1; i--) {
+    var r = rows[i];
+    var obj = {};
+    headers.forEach(function(h, idx) { obj[h] = r[idx]; });
+    // 日時を文字列に変換
+    if (obj["日時"] instanceof Date) {
+      obj["ts"] = Utilities.formatDate(
+        obj["日時"], Session.getScriptTimeZone(), "yyyy/MM/dd HH:mm"
+      );
+    }
+    obj["rev"]     = obj["版"];
+    obj["fieldNo"] = obj["現場ナンバー"] ? String(obj["現場ナンバー"]) : "";
+    obj["project"] = obj["案件名"]   || "";
+    obj["item"]    = obj["品名"]     || "";
+    obj["pnote"]   = obj["案件備考"] || "";
+    obj["dnote"]   = obj["寸法備考"] || "";
+    obj["h"]       = obj["看板H(mm)"];
+    obj["w"]       = obj["看板W(mm)"];
+    obj["d"]       = obj["看板D(mm)"];
+    obj["add"]     = obj["加算値(mm)"];
+    obj["bH"]      = obj["木枠H(mm)"];
+    obj["bW"]      = obj["木枠W(mm)"];
+    obj["bD"]      = obj["木枠D(mm)"];
+    obj["m3"]      = obj["立米数(㎥)"];
+    obj["tanka"]   = obj["立米単価(円)"];
+    obj["rawP"]    = obj["梱包費_計算値"];
+    obj["ceilP"]   = obj["梱包費_切上後"];
+    obj["miscT"]   = obj["追加費用合計(円)"];
+    obj["beforeC2"]= obj["切上前合計(円)"];
+    obj["finalP"]  = obj["営業提示額(円)"];
+    records.push(obj);
+  }
+  return json(records);
+}
+
+// ---- データ保存 (POST) ----
+function doPost(e) {
+  try {
+    var data  = JSON.parse(e.postData.contents);
+    var sheet = getSheet();
+
+    if (sheet.getLastRow() === 0) {
+      sheet.appendRow([
+        "日時","版","現場ナンバー","案件名","品名","案件備考",
+        "看板H(mm)","看板W(mm)","看板D(mm)","寸法備考","加算値(mm)",
+        "木枠H(mm)","木枠W(mm)","木枠D(mm)",
+        "立米数(㎥)","立米単価(円)","梱包費_計算値","梱包費_切上後",
+        "追加費用合計(円)","切上前合計(円)","営業提示額(円)"
+      ]);
+    }
+
+    // 版番号をサーバー側で採番（同時保存の競合防止）
+    var all  = sheet.getDataRange().getValues();
+    var fno  = String(data.fieldNo);
+    var sameCount = 0;
+    for (var i = 1; i < all.length; i++) {
+      if (String(all[i][2]) === fno) sameCount++;
+    }
+    var rev = sameCount + 1;
+
+    sheet.appendRow([
+      new Date(), rev,
+      data.fieldNo, data.project, data.item, data.pnote,
+      data.h, data.w, data.d, data.dnote, data.add,
+      data.bH, data.bW, data.bD,
+      data.m3, data.tanka, data.rawP, data.ceilP,
+      data.miscT, data.beforeC2, data.finalP
+    ]);
+
+    return json({ status: "ok", rev: rev });
+  } catch(err) {
+    return json({ status: "error", msg: err.toString() });
+  }
+}
+
+// ---- ヘルパー ----
+function getSheet() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  return ss.getSheetByName(SHEET_NAME) || ss.insertSheet(SHEET_NAME);
+}
+function json(data) {
+  return ContentService
+    .createTextOutput(JSON.stringify(data))
+    .setMimeType(ContentService.MimeType.JSON);
+}</div>
+    <hr class="dv">
+    <div class="sl" style="margin-top:6px;">GAS ウェブアプリ URL</div>
+    <div style="margin-top:8px;">
+      <input id="gurl" type="text" placeholder="https://script.google.com/macros/s/..."
+        style="width:100%;border:1px solid #ddd;border-radius:8px;padding:8px 10px;font-size:12px;background:#fff;color:#333;font-family:inherit;"
+        oninput="onUrlChange()">
+    </div>
+    <p style="font-size:11px;color:#bbb;margin-top:6px;">URL を設定すると「履歴に保存」時の送信、および30秒ごとの自動同期が有効になります</p>
+  </div>
+</div>
+
+</div>
+
+<script>
+var recs=[], LR=null, autoCeil=0, c2on=false, viewMode='group';
+var syncTimer=null, lastSync=null;
+
+// ===== URL管理・同期 =====
+function getUrl(){ return (document.getElementById('gurl').value||'').trim(); }
+
+function onUrlChange(){
+  var url=getUrl();
+  if(url){
+    document.getElementById('no-url-note').style.display='none';
+    startSync();
+  } else {
+    stopSync();
+    setSyncState('idle','GAS URL を設定すると複数人でリアルタイム共有できます');
+    document.getElementById('no-url-note').style.display='block';
+  }
+}
+
+function startSync(){
+  stopSync();
+  fetchRecs(true);
+  syncTimer=setInterval(function(){fetchRecs(false);}, 30000);
+}
+
+function stopSync(){
+  if(syncTimer){clearInterval(syncTimer);syncTimer=null;}
+}
+
+function setSyncState(state, msg){
+  var dot=document.getElementById('syncdot');
+  var txt=document.getElementById('synctxt');
+  dot.className='syncdot'+(state==='ok'?' ok':state==='loading'?' loading':state==='err'?' err':'');
+  txt.textContent=msg;
+}
+
+function fetchRecs(manual){
+  var url=getUrl();
+  if(!url) return;
+  setSyncState('loading', manual?'読み込み中…':'自動更新中…');
+  fetch(url, {method:'GET', cache:'no-store'})
+    .then(function(r){ return r.json(); })
+    .then(function(data){
+      if(!Array.isArray(data)) throw new Error('不正なレスポンス');
+      recs=data;
+      lastSync=new Date();
+      refML();
+      var t=lastSync.getHours().toString().padStart(2,'0')+':'+lastSync.getMinutes().toString().padStart(2,'0')+':'+lastSync.getSeconds().toString().padStart(2,'0');
+      setSyncState('ok','最終更新 '+t+'　（30秒ごとに自動同期）');
+      // 履歴タブが開いていれば再描画
+      if(document.getElementById('tc-history').classList.contains('active')) rHist();
+    })
+    .catch(function(err){
+      setSyncState('err','同期エラー：'+err.message);
+    });
+}
+
+// ===== タブ =====
+function showTab(n){
+  document.querySelectorAll('.tab').forEach(function(t){t.classList.remove('active');});
+  document.querySelectorAll('.tc').forEach(function(t){t.classList.remove('active');});
+  document.querySelector('[onclick="showTab(\''+n+'\')"]').classList.add('active');
+  document.getElementById('tc-'+n).classList.add('active');
+  if(n==='history'){
+    if(getUrl()) fetchRecs(true);
+    else rHist();
+  }
+}
+
+// ===== 入力バリデーション =====
+function vFno(inp){
+  inp.value=inp.value.replace(/[^0-9]/g,'').slice(0,6);
+  var h=document.getElementById('fnh');
+  if(!inp.value.length){inp.classList.remove('err');h.textContent='半角数字6桁';h.className='hint';}
+  else if(inp.value.length<6){inp.classList.add('err');h.textContent=inp.value.length+'/6桁';h.className='hint e';}
+  else{inp.classList.remove('err');h.textContent='✓ OK';h.className='hint ok';}
+}
+
+// ===== マスターリスト =====
+function updItem(){
+  var p=document.getElementById('proj').value.trim();
+  setDL('dli', recs.filter(function(r){return !p||r.project===p;}).map(function(r){return r.item;}));
+}
+function setDL(id,vs){
+  var dl=document.getElementById(id); dl.innerHTML='';
+  vs.filter(function(v,i,a){return v&&a.indexOf(v)===i;}).forEach(function(v){
+    var o=document.createElement('option'); o.value=v; dl.appendChild(o);
+  });
+}
+function refML(){
+  setDL('dlp', recs.map(function(r){return r.project;}));
+  updItem();
+}
+
+// ===== 計算 =====
+function c100(n){return Math.ceil(n/100)*100;}
+
+function addRow(nm,vl,tp){
+  var list=document.getElementById('mlist');
+  var row=document.createElement('div'); row.className='mrow';
+  row.innerHTML=
+    '<input type="text" class="mname" placeholder="項目名（例：諸経費）" value="'+(nm||'')+'">'
+    +'<input type="text" class="mval" inputmode="numeric" placeholder="0" value="'+(vl||'')+'" oninput="rf()">'
+    +'<select class="mtype" onchange="rf()"><option value="yen"'+((!tp||tp==='yen')?' selected':'')+'>円</option>'
+    +'<option value="pct"'+(tp==='pct'?' selected':'')+'>%</option></select>'
+    +'<button class="mdel" onclick="this.parentNode.remove();rf();">×</button>';
+  list.appendChild(row); rf();
+}
+
+function getMisc(){
+  return Array.from(document.querySelectorAll('#mlist .mrow')).map(function(r){
+    return{name:r.querySelector('.mname').value||'諸経費', val:parseFloat(r.querySelector('.mval').value)||0, type:r.querySelector('.mtype').value};
+  });
+}
+
+function resetCeil(){document.getElementById('cii').value=autoCeil.toLocaleString(); rf();}
+
+function toggleC2(){
+  c2on=!c2on;
+  document.getElementById('tgl').className='tgl'+(c2on?' on':'');
+  rf();
+}
+
+function rf(){
+  var base=parseInt((document.getElementById('cii').value||'0').replace(/,/g,''),10)||0;
+  var misc=getMisc(), mT=0;
+  misc.forEach(function(m){mT+=m.type==='pct'?Math.round(base*m.val/100):m.val;});
+  var beforeC2=base+mT;
+  var fin=c2on?c100(beforeC2):beforeC2;
+
+  document.getElementById('famt').textContent=fin.toLocaleString();
+  var parts=['梱包費 '+base.toLocaleString()+'円'];
+  if(mT) parts.push('追加費用 +'+mT.toLocaleString()+'円');
+  document.getElementById('fbreak').textContent=parts.length>1?parts.join('  '):'';
+  var c2i=document.getElementById('c2info');
+  c2i.textContent=(c2on&&fin!==beforeC2)?(beforeC2.toLocaleString()+' → '+fin.toLocaleString()+' 円'):'';
+
+  var fno=document.getElementById('fno').value||'——';
+  var proj=document.getElementById('proj').value||'—';
+  var itm=document.getElementById('itm').value||'—';
+  var pn=document.getElementById('pnote').value||'';
+  var dn=document.getElementById('dnote').value||'';
+  var h=parseFloat(document.getElementById('iH').value)||0;
+  var w=parseFloat(document.getElementById('iW').value)||0;
+  var d=parseFloat(document.getElementById('iD').value)||0;
+  var add=parseFloat(document.getElementById('iadd').value)||150;
+  var bH=h+add, bW=w+add, bD=d+add;
+  var ls=['【梱包費ご連絡】','現場ナンバー：'+fno,'案件名　　　：'+proj,'品名　　　　：'+itm];
+  if(pn) ls.push('備考　　　　：'+pn);
+  ls.push('─────────────────');
+  ls.push('看板寸法　　：H'+h.toLocaleString()+' × W'+w.toLocaleString()+' × D'+d.toLocaleString()+' mm');
+  if(dn) ls.push('　　　　　　　'+dn);
+  ls.push('木枠外形寸法：H'+bH.toLocaleString()+' × W'+bW.toLocaleString()+' × D'+bD.toLocaleString()+' mm');
+  ls.push('─────────────────');
+  ls.push('梱包費　　　：'+fin.toLocaleString()+' 円');
+  var mt=ls.join('\n');
+  document.getElementById('mtxt').textContent=mt;
+  if(LR){LR.ceilP=base; LR.miscT=mT; LR.beforeC2=beforeC2; LR.finalP=fin; LR.mailT=mt;}
+}
+
+function tstamp(){
+  var d=new Date();
+  return d.getFullYear()+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getDate()).padStart(2,'0')
+    +' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+}
+
+function doCalc(){
+  var fno=document.getElementById('fno').value;
+  if(fno.length!==6){
+    document.getElementById('fno').classList.add('err');
+    var fnh=document.getElementById('fnh'); fnh.textContent='現場ナンバーは6桁必須です'; fnh.className='hint e';
+    document.getElementById('fno').focus(); return;
+  }
+  var H=parseFloat(document.getElementById('iH').value);
+  var W=parseFloat(document.getElementById('iW').value);
+  var D=parseFloat(document.getElementById('iD').value);
+  var add=parseFloat(document.getElementById('iadd').value)||150;
+  var tk=parseFloat(document.getElementById('itanka').value)||0;
+  if(isNaN(H)||isNaN(W)||isNaN(D)){alert('H・W・D を入力してください'); return;}
+  var bH=H+add, bW=W+add, bD=D+add;
+  var m3=(bH*bW*bD)/1e9;
+  var rawP=Math.round(m3*tk);
+  autoCeil=c100(rawP);
+  document.getElementById('rsh').textContent=H.toLocaleString();
+  document.getElementById('rsw').textContent=W.toLocaleString();
+  document.getElementById('rsd').textContent=D.toLocaleString();
+  document.getElementById('rbH').textContent=bH.toLocaleString();
+  document.getElementById('rbW').textContent=bW.toLocaleString();
+  document.getElementById('rbD').textContent=bD.toLocaleString();
+  document.getElementById('rm3').textContent=m3.toFixed(4);
+  document.getElementById('rtk').textContent=tk.toLocaleString();
+  document.getElementById('rawp').textContent=rawP.toLocaleString();
+  document.getElementById('ceilp').textContent=autoCeil.toLocaleString();
+  document.getElementById('cii').value=autoCeil.toLocaleString();
+  document.getElementById('mlist').innerHTML='';
+  c2on=false; document.getElementById('tgl').className='tgl';
+  var wr=document.getElementById('rwrap');
+  wr.style.display='none'; void wr.offsetWidth; wr.style.display='block';
+  LR={ts:tstamp(), fieldNo:fno,
+    project:document.getElementById('proj').value||'—',
+    item:document.getElementById('itm').value||'—',
+    pnote:document.getElementById('pnote').value||'',
+    h:H, w:W, d:D,
+    dnote:document.getElementById('dnote').value||'',
+    add:add, bH:bH, bW:bW, bD:bD,
+    m3:m3.toFixed(4), tanka:tk,
+    rawP:rawP, ceilP:autoCeil, miscT:0, beforeC2:autoCeil, finalP:autoCeil, mailT:''};
+  rf();
+}
+
+// ===== 保存（サーバー側で版番号採番） =====
+function saveRec(){
+  if(!LR) return;
+  var rec=JSON.parse(JSON.stringify(LR));
+  var url=getUrl();
+  if(!url){
+    alert('GAS URL が設定されていません。\n「GASコード」タブで URL を設定してください。\n\n（URL なしでは複数人での共有・版管理ができません）');
+    return;
+  }
+  var sbtn=document.querySelector('.sbtn');
+  sbtn.textContent='保存中…'; sbtn.disabled=true;
+  fetch(url, {method:'POST', body:JSON.stringify(rec)})
+    .then(function(r){ return r.json(); })
+    .then(function(res){
+      sbtn.textContent='この結果を履歴に保存'; sbtn.disabled=false;
+      if(res.status==='ok'){
+        alert('第'+res.rev+'版として保存しました。');
+        fetchRecs(true); // 保存後すぐ全員の画面に反映
+      } else {
+        alert('保存エラー：'+res.msg);
+      }
+    })
+    .catch(function(err){
+      sbtn.textContent='この結果を履歴に保存'; sbtn.disabled=false;
+      alert('通信エラー：'+err.message);
+    });
+}
+
+function cpMail(){
+  navigator.clipboard.writeText(document.getElementById('mtxt').textContent).then(function(){
+    var b=document.getElementById('cmbtn'); b.textContent='コピーしました！';
+    setTimeout(function(){b.textContent='メール用テキストをコピー';},2000);
+  });
+}
+
+// ===== 履歴表示 =====
+function xe(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function hl(s,q){
+  if(!q) return xe(s);
+  return xe(s).replace(new RegExp('('+q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','gi'),'<mark>$1</mark>');
+}
+
+function setVM(m){
+  viewMode=m;
+  document.getElementById('vm-group').className='vmbtn'+(m==='group'?' active':'');
+  document.getElementById('vm-flat').className='vmbtn'+(m==='flat'?' active':'');
+  rHist();
+}
+
+function rHist(){
+  var q=(document.getElementById('si').value||'').trim().toLowerCase();
+  var a=document.getElementById('ha');
+  if(!recs.length){
+    a.innerHTML='<p class="nodata">'+(getUrl()?'データを読み込み中…':'まだ保存されたデータがありません')+'</p>';
+    document.getElementById('sc').textContent=''; return;
+  }
+  var f=recs.filter(function(r){return !q||String(r.fieldNo).toLowerCase().includes(q)||String(r.project).toLowerCase().includes(q)||String(r.item).toLowerCase().includes(q);});
+  document.getElementById('sc').textContent=f.length+' 件';
+  if(!f.length){a.innerHTML='<p class="nodata">該当するデータがありません</p>';return;}
+
+  if(viewMode==='flat'){
+    var html='<table class="htbl"><thead><tr><th>版</th><th>日時</th><th>現場No.</th><th>案件名</th><th>品名</th><th>看板 H×W×D</th><th>木枠 H×W×D</th><th>提示額</th></tr></thead><tbody>';
+    f.forEach(function(r){
+      var isLatest=recs.filter(function(x){return x.fieldNo===r.fieldNo;})[0]===r;
+      html+='<tr'+(isLatest?' style="background:#fffbeb;"':'')+'>'
+        +'<td class="rev-cell">第'+r.rev+'版'+(isLatest?'<span class="flat-badge">最新</span>':'')+'</td>'
+        +'<td style="white-space:nowrap;color:#999;font-size:11px;">'+xe(r.ts||'')+'</td>'
+        +'<td class="mono" style="font-weight:600;">'+hl(String(r.fieldNo),q)+'</td>'
+        +'<td>'+hl(String(r.project),q)+'</td>'
+        +'<td>'+hl(String(r.item),q)+'</td>'
+        +'<td class="mono">'+r.h+'×'+r.w+'×'+r.d+'</td>'
+        +'<td class="mono">'+r.bH+'×'+r.bW+'×'+r.bD+'</td>'
+        +'<td class="pcol mono">'+Number(r.finalP).toLocaleString()+'円</td>'
+        +'</tr>';
+    });
+    html+='</tbody></table>';
+    a.innerHTML=html; return;
+  }
+
+  // グループ表示
+  var groups={}, order=[];
+  f.forEach(function(r){
+    var k=String(r.fieldNo);
+    if(!groups[k]){groups[k]=[];order.push(k);}
+    groups[k].push(r);
+  });
+  order=order.filter(function(v,i,a){return a.indexOf(v)===i;});
+
+  var html='';
+  order.forEach(function(fno){
+    var vers=groups[fno];
+    var latest=vers[0];
+    var uid='grp-'+fno;
+    html+='<div class="grp">'
+      +'<div class="grp-hd" onclick="toggleGrp(\''+uid+'\')">'
+      +'<span class="grp-arrow" id="arr-'+uid+'">&rsaquo;</span>'
+      +'<span class="grp-fno">'+hl(fno,q)+'</span>'
+      +'<span class="grp-name">'+hl(String(latest.project),q)+'　<span style="color:#bbb;">'+hl(String(latest.item),q)+'</span></span>'
+      +'<span class="grp-latest">'+Number(latest.finalP).toLocaleString()+'円</span>'
+      +'<span class="grp-cnt">'+vers.length+'版</span>'
+      +'</div>'
+      +'<div class="grp-body" id="'+uid+'">'
+      +'<table class="vtbl"><thead><tr><th>版</th><th>日時</th><th>案件名 / 品名</th><th>看板 H×W×D</th><th>木枠 H×W×D</th><th>提示額</th></tr></thead><tbody>';
+    vers.forEach(function(r,i){
+      var isLatest=(i===0);
+      html+='<tr class="'+(isLatest?'latest-row':'')+'">'
+        +'<td class="rev-cell">第'+r.rev+'版<span class="vbadge '+(isLatest?'new':'old')+'">'+(isLatest?'最新':'旧版')+'</span></td>'
+        +'<td style="white-space:nowrap;color:#999;font-size:11px;">'+xe(r.ts||'')+'</td>'
+        +'<td><span style="color:#333;">'+xe(String(r.project))+'</span><span style="color:#bbb;margin-left:6px;font-size:11px;">'+xe(String(r.item))+'</span></td>'
+        +'<td class="mono">'+r.h+'×'+r.w+'×'+r.d+'</td>'
+        +'<td class="mono">'+r.bH+'×'+r.bW+'×'+r.bD+'</td>'
+        +'<td class="pcol mono" style="'+(isLatest?'':'color:#bbb;font-weight:400;')+'">'+Number(r.finalP).toLocaleString()+'円</td>'
+        +'</tr>';
+    });
+    html+='</tbody></table></div></div>';
+  });
+  a.innerHTML=html;
+  if(order.length===1||q) order.forEach(function(fno){openGrp('grp-'+fno);});
+}
+
+function toggleGrp(uid){
+  var body=document.getElementById(uid), arr=document.getElementById('arr-'+uid);
+  if(body.classList.contains('open')){body.classList.remove('open');arr.classList.remove('open');}
+  else{body.classList.add('open');arr.classList.add('open');}
+}
+function openGrp(uid){
+  var body=document.getElementById(uid), arr=document.getElementById('arr-'+uid);
+  if(body){body.classList.add('open');arr.classList.add('open');}
+}
+
+function cpGas(){
+  navigator.clipboard.writeText(document.getElementById('gcode').textContent).then(function(){
+    var b=document.getElementById('gcpb'); b.textContent='コピーしました';
+    setTimeout(function(){b.textContent='コードをコピー';},2000);
+  });
+}
+</script>
+</body>
+</html>
